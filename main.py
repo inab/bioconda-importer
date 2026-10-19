@@ -2,14 +2,17 @@ import os
 import logging
 import argparse
 import sys
+import copy
 
 from glob import glob
+from pathlib import Path
 
 import ruamel.yaml
 import bioconda_utils.recipe as brecipe 
 
 from utils import push_entry, connect_db, add_metadata_to_entry
 
+logger = logging.getLogger(__name__)
 
 def get_tool_names(subdirectories):
     tool_names_subs_raw = []
@@ -19,48 +22,54 @@ def get_tool_names(subdirectories):
     return(tool_names_subs_raw)
 
 def retrieve_packages_metadata(tool, recipes_path):
+    '''
+    Returns one entry per (package, type). A package that is both a library
+    and a command-line tool yields two entries, one for each type.
+    '''
     inst_dicts = extract_metadata(tool,recipes_path)
-    
+    entries = []
+
     if inst_dicts:
         for inst_dict in inst_dicts:
-            
+
             # version
             if inst_dict.get('package'):
                 if inst_dict['package'].get('name')==inst_dict.get('name'):
                     inst_dict['version'] = inst_dict['package'].get('version')
 
             #type
-            types = list(get_type(inst_dict))
-            for type_ in types:
-                inst_dict['@type'] = type_
+            for type_ in sorted(get_type(inst_dict)):
+                entry = copy.deepcopy(inst_dict)
+                entry['@type'] = type_
+                entries.append(entry)
 
-          
+
     else:
         logger.warning(f"Error with {tool} - parsing")
         logger.warning('Empty inst_dict')
 
-    return(inst_dicts)
+    return(entries)
 
 def extract_metadata(package, recipes_path):
-    logger = logging.getLogger(__name__)
     insts = []
     try:
-        recipe = brecipe.load_parallel_iter(recipes_path, package)
-    except Exception as e:
-        logger.warning(f"error with {package} - parsing")
-        logger.warning(e)
-        return(insts)
-    else:
-        for a in recipe:
+        # bioconda_utils expects a Path and a list of package patterns.
+        # load_parallel_iter is a generator, so loading errors are raised
+        # while iterating, which must happen inside the try.
+        for a in brecipe.load_parallel_iter(Path(recipes_path), [package]):
             a.render
             a.meta['name'] = package
             if a.meta.get('package'):
                 if a.meta['package'].get('name'):
                     a.meta['name']=a.meta['package']['name']
-            
+
             insts.append(a.meta)
-        
-        return(insts)
+    except Exception as e:
+        logger.warning(f"error with {package} - parsing")
+        logger.warning(e)
+        return([])
+
+    return(insts)
 
 def get_type(tool):
     '''
@@ -218,7 +227,6 @@ def process_recipes():
         args = parser.parse_args()
         numeric_level = getattr(logging, args.loglevel.upper())
 
-        logger = logging.getLogger(__name__)
         # write to stdout instead of a file
         handler = logging.StreamHandler(sys.stdout)
         handler.setLevel(numeric_level)

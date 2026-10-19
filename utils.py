@@ -74,12 +74,6 @@ def clean_date_field(tool:dict):
         tool['data']['about'].pop('date', None)
     return tool
 
-def clean_date_field(tool:dict):
-    if 'about' in tool['data'].keys():
-        # date objects cause trouble and are prescindable
-        tool['data']['about'].pop('date', None)
-    return tool
-
 
 def push_entry(tool:dict, collection: Collection):
     '''Push tool to collection.

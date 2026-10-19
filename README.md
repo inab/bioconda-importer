@@ -9,14 +9,13 @@ The easiest way to run this importer is by using a docker image.
 1. Pull the image 
 
     ```sh
-    docker login registry.gitlab.bsc.es
-    docker pull registry.gitlab.bsc.es/inb/elixir/software-observatory/bioconda-importer
+    docker pull ghcr.io/inab/bioconda-importer:latest
     ```
 
 2. Run the container. 
 If the ENV variables are stored in an `.env` file: 
     ```sh
-    docker run --env-file .env registry.gitlab.bsc.es/inb/elixir/software-observatory/bioconda-importer
+    docker run --env-file .env ghcr.io/inab/bioconda-importer:latest
     ```
 
 > :bulb: **Using `linux/amd64` architecture to run (and build) the container** 
@@ -63,15 +62,12 @@ If the ENV variables are stored in an `.env` file:
 
 | Name             | Description | Default | Notes |
 |------------------|-------------|---------|-------|
-
-| Name             | Description | Default | Notes |
-|------------------|-------------|---------|-------|
-| HOST       |  Host of database where output will be pushed |   `localhost`        |  |
-| PORT       |  Port of database where output will be pushed |   `27017`            |  |
-| USER       |  User of database where output will be pushed |            |  |
-| PASS   |  Password of database where output will be pushed |            |  |
-| AUTH_SRC  |  Authentication source of database where output will be pushed |   `admin`  |  |
-| DB         |  Name of database where output will be pushed |   `observatory`      |  |
-| ALAMBIQUE |  Name of database where output will be pushed  |   `alambique`        |  |
+| MONGO_HOST       |  Host of database where output will be pushed |   `localhost`        |  |
+| MONGO_PORT       |  Port of database where output will be pushed |   `27017`            |  |
+| MONGO_USER       |  User of database where output will be pushed |            |  |
+| MONGO_PASS       |  Password of database where output will be pushed |            |  |
+| MONGO_AUTH_SRC   |  Authentication source of database where output will be pushed |   `admin`  |  |
+| MONGO_DB         |  Name of database where output will be pushed |   `oeb-research-software`      |  |
+| ALAMBIQUE        |  Name of collection where output will be pushed  |   `alambiqueDev`        |  |
 | RECIPES_PATH | Path to bioconda recipes (from [repository](https://github.com/bioconda/bioconda-recipes/recipes)) | `./bioconda-recipes/recipes` | Only required when running natively AND if the location of bioconda recipes changes|
 
