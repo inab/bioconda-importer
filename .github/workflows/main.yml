@@ -2,78 +2,48 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches:
-      - master
-  pull_request:
-    branches:
-      - master
-  workflow_dispatch:
+    tags:
+      - "v*"
+  release:
+    types: [published]
 
 permissions:
-  contents: write
+  contents: read
   packages: write
 
-jobs:
-  tag_version:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+# Publishing a release with a new tag fires both the tag push and the release
+# event; keep only one build per tag.
+concurrency:
+  group: build-${{ github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: true
 
-    outputs:
-      version: ${{ steps.fetch_version.outputs.version }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Fetch tags
-        run: git fetch --tags
-
-      - name: Set up Python (tomllib is needed to read pyproject.toml)
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Fetch version and create Git tag
+      - name: Check tag matches pyproject.toml version
         id: fetch_version
         shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
           VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
-
-          echo "Validating version format for $VERSION..."
 
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "ERROR: The version '$VERSION' does not follow Semantic Versioning (e.g. 1.0.0)."
             exit 1
           fi
 
-          if [[ "$VERSION" != v* ]]; then
-            VERSION="v$VERSION"
-            echo "Prepending 'v'. New version is $VERSION"
-          fi
-
-          if git rev-parse "$VERSION" >/dev/null 2>&1; then
-            echo "ERROR: Version $VERSION already has a Git tag!"
+          if [[ "$TAG" != "v$VERSION" ]]; then
+            echo "ERROR: Tag '$TAG' does not match pyproject.toml version 'v$VERSION'."
             exit 1
           fi
 
-          git config user.name "GitHub Actions"
-          git config user.email "actions@github.com"
-
-          git tag "$VERSION"
-          git push origin "$VERSION"
-
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-  build:
-    runs-on: ubuntu-latest
-    needs: [tag_version]
-    if: github.event_name != 'pull_request'
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+          echo "version=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -91,11 +61,11 @@ jobs:
       - name: Build Docker image
         run: |
           docker build \
-            -t ghcr.io/${{ github.repository_owner }}/bioconda-importer:${{ needs.tag_version.outputs.version }} \
+            -t ghcr.io/${{ github.repository_owner }}/bioconda-importer:${{ steps.fetch_version.outputs.version }} \
             -t ghcr.io/${{ github.repository_owner }}/bioconda-importer:latest \
             .
 
       - name: Push Docker image
         run: |
-          docker push ghcr.io/${{ github.repository_owner }}/bioconda-importer:${{ needs.tag_version.outputs.version }}
+          docker push ghcr.io/${{ github.repository_owner }}/bioconda-importer:${{ steps.fetch_version.outputs.version }}
           docker push ghcr.io/${{ github.repository_owner }}/bioconda-importer:latest

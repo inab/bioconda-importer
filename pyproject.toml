@@ -1,0 +1,17 @@
+[project]
+name = "bioconda-importer"
+# Single source of truth for the release version: CI tags the code as
+# v<version> and publishes the Docker image with that tag.
+version = "0.2.0"
+description = "Importer module for retrieving and harmonizing software metadata from the Bioconda repository."
+readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "Eva Martín del Pico" },
+]
+keywords = ["Software Observatory", "OpenEBench", "Bioconda", "importer", "metadata"]
+# Dependencies are installed with mamba (see environment.yml / requirements.txt):
+# bioconda-utils is a conda package and is not available on PyPI.
+
+[project.urls]
+Repository = "https://github.com/inab/bioconda-importer"
