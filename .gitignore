@@ -2,3 +2,8 @@
 *.log
 logs/
 .qodo
+
+# Secrets: database parameters live in a local .env passed at run time
+.env
+.env.*
+!.env.example

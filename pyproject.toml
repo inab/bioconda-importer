@@ -2,7 +2,7 @@
 name = "bioconda-importer"
 # Single source of truth for the release version: CI tags the code as
 # v<version> and publishes the Docker image with that tag.
-version = "0.2.0"
+version = "0.2.1"
 description = "Importer module for retrieving and harmonizing software metadata from the Bioconda repository."
 readme = "README.md"
 license = "MIT"

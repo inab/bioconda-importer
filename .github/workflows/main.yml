@@ -31,15 +31,15 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
-          VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          PKG_VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
 
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "ERROR: The version '$VERSION' does not follow Semantic Versioning (e.g. 1.0.0)."
+          if [[ ! "$PKG_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: The version '$PKG_VERSION' does not follow Semantic Versioning (e.g. 1.0.0)."
             exit 1
           fi
 
-          if [[ "$TAG" != "v$VERSION" ]]; then
-            echo "ERROR: Tag '$TAG' does not match pyproject.toml version 'v$VERSION'."
+          if [[ "$TAG" != "v$PKG_VERSION" ]]; then
+            echo "ERROR: Tag '$TAG' does not match pyproject.toml version 'v$PKG_VERSION'."
             exit 1
           fi
 
